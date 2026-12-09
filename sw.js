@@ -7,23 +7,27 @@
                               next visit (offline.html if there is nothing cached)
      - quiz data (*.js)    -> network first, cache fallback (a quiz is never stale)
      - static files        -> cache first (style.css, script.js, images, fonts)
+     - saved lecture files -> cache first from "cs102-lecture-files", which is
+                              never deleted, so offline lectures survive deploys
      - Supabase / iframes  -> straight to the network, never cached
 
    IMPORTANT: bump CACHE_VERSION on every deploy. The old caches are deleted
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v4';
+const CACHE_VERSION = 'cs102-pwa-v5';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
 const PRECACHE_STATIC = [
     './style.css',
     './script.js',
+    './offline-lectures.js',
     './images.png',
     './icon-192.png',
     './favicon.ico',
     './supabase-config.js',
+    './analytics.js',
     './quiz5-questions.js',
     './quiz6-questions.js',
     './quiz7-questions.js',
@@ -44,6 +48,11 @@ const PRECACHE_PAGES = [
 
 const QUIZ_DATA = /quiz\d-questions\.js$/;
 
+/* Lecture files the app copied for offline reading. The cache name is fixed on
+   purpose: activate() never deletes it, so the copies survive every deploy. */
+const OFFLINE_CACHE = 'cs102-lecture-files';
+const OFFLINE_FILE = /\.(pdf|pptx|ppt|docx|doc|xlsx|xls|zip)$/i;
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const staticCache = await caches.open(STATIC_CACHE);
@@ -58,7 +67,7 @@ self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
         await Promise.all(
-            keys.filter(key => key !== STATIC_CACHE && key !== PAGE_CACHE)
+            keys.filter(key => key !== STATIC_CACHE && key !== PAGE_CACHE && key !== OFFLINE_CACHE)
                 .map(key => caches.delete(key))
         );
         await self.clients.claim();
@@ -107,6 +116,14 @@ async function staleWhileRevalidatePage(request) {
     );
 }
 
+/* Saved lecture files: answer from the offline cache first, network second. */
+async function offlineFileFirst(request) {
+    const cache = await caches.open(OFFLINE_CACHE);
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    return fetch(request);
+}
+
 async function cacheFirst(request, cacheName) {
     const cache = await caches.open(cacheName);
     const cached = await cache.match(request, { ignoreSearch: true });
@@ -123,6 +140,12 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
+
+    // Lecture files saved for offline reading come first, whatever their host.
+    if (OFFLINE_FILE.test(url.pathname)) {
+        event.respondWith(offlineFileFirst(request));
+        return;
+    }
 
     // Quiz data: always try the network first so students never get an old quiz.
     if (url.origin === location.origin && QUIZ_DATA.test(url.pathname)) {
