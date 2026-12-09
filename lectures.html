@@ -76,6 +76,16 @@
                 aria-label="ابحث في المحاضرات والسكاشن">
         </div>
 
+        <!-- Offline note: the files are cached automatically, no buttons -->
+        <div class="glass-card" style="padding: 14px 16px; margin-bottom: 22px; border-radius: 14px;">
+            <p id="offlineStatus" style="margin: 0; font-size: 0.85rem; color: #94a3b8; line-height: 1.7;">
+                بنحفظ ملفات المحاضرات والملخصات على تليفونك في الخلفية، وبعد كده بتفتح من غير إنترنت.
+            </p>
+            <p style="margin: 6px 0 0; font-size: 0.78rem; color: #64748b; line-height: 1.7;">
+                الفيديوهات محتاجة إنترنت ومش بتنزل أوفلاين. على iPhone، النظام ممكن يمسح الملفات المحفوظة لو التطبيق اتقفل مدة طويلة، فالأحسن تفتح التطبيق كل فترة.
+            </p>
+        </div>
+
         <!-- Cards Grid -->
         <div class="cards-grid" id="lecturesGrid">
 
@@ -98,13 +108,13 @@
 
                 <!-- Action Buttons -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
-                    <a href="files/lecture1.pdf" download="Lecture-1.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
+                    <a href="files/lecture1.pdf" data-file-url="files/lecture1.pdf" data-file-name="Lecture-1.pdf" download="Lecture-1.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="width: 100%; justify-content: center; padding: 11px;">
                         <i class="fas fa-file-pdf" style="color: #ef4444;"></i>
                         <span>تحميل ملف المحاضرة (PDF)</span>
                     </a>
 
-                    <a href="files/summary1.pdf" download="Summary-1.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
+                    <a href="files/summary1.pdf" data-file-url="files/summary1.pdf" data-file-name="Summary-1.pdf" download="Summary-1.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="width: 100%; justify-content: center; padding: 11px;">
                         <i class="fas fa-download" style="color: #10b981;"></i>
                         <span>تحميل ملخص المحاضرة (PDF)</span>
@@ -148,7 +158,7 @@
 
                 <!-- Section Action Buttons -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
-                    <a href="files/section1.pptx" download="Section-1.pptx" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
+                    <a href="files/section1.pptx" data-file-url="files/section1.pptx" data-file-name="Section-1.pptx" download="Section-1.pptx" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="width: 100%; justify-content: center; padding: 11px;">
                         <i class="fas fa-file-powerpoint" style="color: #f97316;"></i>
                         <span>تحميل عرض السكشن (PPTX)</span>
@@ -176,13 +186,13 @@
 
                 <!-- Action Buttons -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
-                    <a href="files/lecture2.pdf" download="Lecture-2.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
+                    <a href="files/lecture2.pdf" data-file-url="files/lecture2.pdf" data-file-name="Lecture-2.pdf" download="Lecture-2.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="width: 100%; justify-content: center; padding: 11px;">
                         <i class="fas fa-file-pdf" style="color: #ef4444;"></i>
                         <span>تحميل ملف المحاضرة (PDF)</span>
                     </a>
 
-                    <a href="files/summary2.pdf" download="Summary-2.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
+                    <a href="files/summary2.pdf" data-file-url="files/summary2.pdf" data-file-name="Summary-2.pdf" download="Summary-2.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
                         style="width: 100%; justify-content: center; padding: 11px;">
                         <i class="fas fa-download" style="color: #10b981;"></i>
                         <span>تحميل ملخص المحاضرة (PDF)</span>
@@ -256,25 +266,47 @@
     <!-- Supabase Dynamic Lectures Loader -->
     <script>
         document.addEventListener("DOMContentLoaded", async () => {
+            const grid = document.getElementById('lecturesGrid');
+            if (!grid) return;
+
+            let items = null;
+            let fromCache = false;
+
             if (window.supabaseReady) {
-                await window.supabaseReady;
+                try { await window.supabaseReady; } catch (e) { /* offline or blocked */ }
             }
-            if (!supabaseClient) return; // Keep fallback static cards if Supabase not configured yet
+
+            // 1. the live list, which we also keep so the cards work with no connection
+            if (supabaseClient && navigator.onLine) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('lectures_and_sections')
+                        .select('*')
+                        .order('order_index', { ascending: true });
+                    if (!error && data && data.length) {
+                        items = data;
+                        if (window.OfflineLectures) window.OfflineLectures.writeList(data);
+                    }
+                } catch (err) {
+                    console.warn("Live lecture list failed, trying the saved copy:", err);
+                }
+            }
+
+            // 2. the last list we saved, so the real cards still draw offline
+            if (!items && window.OfflineLectures) {
+                const saved = window.OfflineLectures.readList();
+                if (saved) {
+                    items = saved.items;
+                    fromCache = true;
+                }
+            }
+
+            if (!items) return; // nothing live and nothing saved: keep the built-in cards
 
             try {
-                const { data, error } = await supabaseClient
-                    .from('lectures_and_sections')
-                    .select('*')
-                    .order('order_index', { ascending: true });
-
-                if (error || !data || data.length === 0) return;
-
-                const grid = document.getElementById('lecturesGrid');
-                if (!grid) return;
-
                 // Stable display order: lecture N then section N, then N+1 ...
                 // (order_index has duplicates in the database, so the raw order is not reliable)
-                const ordered = [...data].sort((a, b) => {
+                const ordered = [...items].sort((a, b) => {
                     const na = Number(a.item_number) || 0;
                     const nb = Number(b.item_number) || 0;
                     if (na !== nb) return na - nb;
@@ -353,12 +385,12 @@
                                 </p>
                                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
                                     ${item.lecture_pdf_url ? `
-                                        <a href="${item.lecture_pdf_url}" download="Lecture-${item.item_number}.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
+                                        <a href="${item.lecture_pdf_url}" data-file-url="${item.lecture_pdf_url}" data-file-name="Lecture-${item.item_number}.pdf" download="Lecture-${item.item_number}.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
                                             <i class="fas fa-file-pdf" style="color: #ef4444;"></i>
                                             <span>تحميل ملف المحاضرة (PDF)</span>
                                         </a>` : ''}
                                     ${item.summary_pdf_url ? `
-                                        <a href="${item.summary_pdf_url}" download="Summary-${item.item_number}.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
+                                        <a href="${item.summary_pdf_url}" data-file-url="${item.summary_pdf_url}" data-file-name="Summary-${item.item_number}.pdf" download="Summary-${item.item_number}.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
                                             <i class="fas fa-download" style="color: #10b981;"></i>
                                             <span>تحميل ملخص المحاضرة (PDF)</span>
                                         </a>
@@ -388,7 +420,7 @@
                                     </div>` : ''}
                                 ${item.pptx_url ? `
                                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
-                                        <a href="${item.pptx_url}" download="Section-${item.item_number}.pptx" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
+                                        <a href="${item.pptx_url}" data-file-url="${item.pptx_url}" data-file-name="Section-${item.item_number}.pptx" download="Section-${item.item_number}.pptx" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
                                             <i class="fas fa-file-powerpoint" style="color: #f97316;"></i>
                                             <span>تحميل عرض السكشن (PPTX)</span>
                                         </a>
@@ -398,12 +430,20 @@
                     }
                 }).join('');
 
+                if (fromCache) {
+                    const notice = document.getElementById('offlineStatus');
+                    if (notice) notice.dataset.cachedList = '1';
+                }
+                if (window.OfflineLectures) window.OfflineLectures.start(items);
+
             } catch (err) {
                 console.warn("Could not load dynamic lectures, keeping fallback:", err);
             }
         });
     </script>
 
+    <script src="offline-lectures.js" defer></script>
+    <script src="analytics.js" defer></script>
     <script src="script.js" defer></script>
 </body>
 
