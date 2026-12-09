@@ -66,3 +66,35 @@ revoke all on function public.site_stats() from public;
 revoke all on function public.site_daily_stats(int) from public;
 grant execute on function public.site_stats() to authenticated;
 grant execute on function public.site_daily_stats(int) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Additions: the write path a visitor uses.
+-- An anonymous visitor cannot read the tables, and an "insert or update" has to
+-- read the row it replaces, so the heartbeat runs inside these two functions,
+-- which execute with the owner's rights. Safe to run again.
+-- ---------------------------------------------------------------------------
+create or replace function public.touch_visitor(p_visitor_id text, p_standalone boolean default false)
+returns void
+language sql security definer set search_path = public as $$
+    insert into public.site_visitors (visitor_id, first_seen, last_seen, standalone)
+    values (p_visitor_id, now(), now(), coalesce(p_standalone, false))
+    on conflict (visitor_id) do update
+        set last_seen = now(),
+            standalone = public.site_visitors.standalone or excluded.standalone;
+$$;
+
+create or replace function public.log_pageview(p_visitor_id text, p_path text default null, p_standalone boolean default false)
+returns void
+language sql security definer set search_path = public as $$
+    insert into public.site_pageviews (visitor_id, path, standalone)
+    values (p_visitor_id, p_path, coalesce(p_standalone, false));
+$$;
+
+revoke all on function public.touch_visitor(text, boolean) from public;
+revoke all on function public.log_pageview(text, text, boolean) from public;
+grant execute on function public.touch_visitor(text, boolean) to anon, authenticated;
+grant execute on function public.log_pageview(text, text, boolean) to anon, authenticated;
+
+-- the numbers stay private: only a logged-in admin session may read them
+revoke execute on function public.site_stats() from anon;
+revoke execute on function public.site_daily_stats(int) from anon;
