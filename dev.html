@@ -195,6 +195,36 @@
             text-align: right;
         }
 
+        /* Dashboard tabs */
+        .dev-tabs { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+        .dev-tab-btn {
+            display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px;
+            border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.22);
+            background: rgba(15, 23, 42, 0.6); color: var(--text-sub);
+            font-family: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+        }
+        .dev-tab-btn.active { background: rgba(59, 130, 246, 0.18); border-color: rgba(96, 165, 250, 0.5); color: #bfdbfe; }
+
+        /* Statistics */
+        .stats-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+        .stats-head h3 { font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .stats-updated { font-size: 0.78rem; color: var(--text-muted); }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+        @media (max-width: 992px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .stat-card {
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px;
+        }
+        .stat-label { font-size: 0.82rem; color: var(--text-sub); display: flex; align-items: center; gap: 7px; }
+        .stat-value { font-size: 1.85rem; font-weight: 800; color: #f8fafc; line-height: 1.1; }
+        .stat-hint { font-size: 0.72rem; color: var(--text-muted); }
+        .stats-chart-card { padding: 18px; }
+        .stats-chart { display: flex; align-items: flex-end; gap: 10px; height: 170px; margin-top: 14px; }
+        .stats-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+        .stats-bar { width: 100%; max-width: 46px; background: linear-gradient(180deg, #60a5fa, #1d4ed8); border-radius: 8px 8px 4px 4px; min-height: 4px; }
+        .stats-bar-count { font-size: 0.75rem; color: #cbd5e1; font-weight: 700; }
+        .stats-bar-day { font-size: 0.7rem; color: var(--text-muted); }
+
         /* Responsive Admin Grid */
         .admin-grid {
             display: grid;
@@ -440,6 +470,17 @@
                 </div>
             </div>
 
+            <!-- Two tabs: uploading (kept exactly as it was) and the statistics view -->
+            <div class="dev-tabs" role="tablist">
+                <button type="button" id="tabBtnUploads" class="dev-tab-btn active" role="tab" onclick="showDevTab('uploads')">
+                    <i class="fas fa-cloud-upload-alt"></i> رفع المحاضرات والسكاشن
+                </button>
+                <button type="button" id="tabBtnStats" class="dev-tab-btn" role="tab" onclick="showDevTab('stats')">
+                    <i class="fas fa-chart-line"></i> إحصائيات الموقع
+                </button>
+            </div>
+
+            <div id="tabUploads" class="dev-tab-panel">
             <!-- Grid: Add Form (Right) & Current Items List (Left) -->
             <div class="admin-grid">
                 
@@ -587,6 +628,62 @@
                 </div>
 
             </div>
+            </div><!-- /tabUploads -->
+
+            <!-- Statistics tab -->
+            <div id="tabStats" class="dev-tab-panel" style="display: none;">
+                <div class="stats-head">
+                    <h3><i class="fas fa-chart-line" style="color: #60a5fa;"></i> إحصائيات الموقع</h3>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <span id="statsUpdated" class="stats-updated"></span>
+                        <button type="button" onclick="loadStats()" class="ide-action-btn" title="تحديث الآن">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+
+                <div id="statsAlert" class="alert-box"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-label"><i class="fas fa-circle" style="color: #34d399; font-size: 0.6rem;"></i> متصل الآن</span>
+                        <span class="stat-value" id="statOnline">—</span>
+                        <span class="stat-hint">اتفتحت عندهم صفحة في آخر دقيقتين</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label"><i class="fas fa-users" style="color: #60a5fa;"></i> إجمالي الزوار</span>
+                        <span class="stat-value" id="statTotal">—</span>
+                        <span class="stat-hint">عدد الأجهزة المختلفة من أول يوم</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label"><i class="fas fa-mobile-alt" style="color: #a78bfa;"></i> مثبّت التطبيق</span>
+                        <span class="stat-value" id="statInstalls">—</span>
+                        <span class="stat-hint">فتحوا الموقع وهو مثبّت على الشاشة</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label"><i class="fas fa-eye" style="color: #fbbf24;"></i> مشاهدات النهارده</span>
+                        <span class="stat-value" id="statViewsToday">—</span>
+                        <span class="stat-hint">كل فتحة صفحة، مش أجهزة</span>
+                    </div>
+                </div>
+
+                <div class="glass-card stats-chart-card">
+                    <h4 style="font-size: 1rem; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-chart-simple" style="color: #60a5fa;"></i> زوار كل يوم (آخر 7 أيام)
+                    </h4>
+                    <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                        الجهاز الواحد بيتحسب مرة واحدة في اليوم مهما فتح صفحات.
+                    </p>
+                    <div id="statsChart" class="stats-chart">
+                        <p style="color: var(--text-sub); font-size: 0.85rem;">جاري التحميل...</p>
+                    </div>
+                </div>
+
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 14px; line-height: 1.7;">
+                    الأرقام دي من الزيارات الحقيقية بس: أي حد بيفتح الموقع من غير ما يشغّل الجافاسكريبت أو بيمنع التتبع مش بيتحسب،
+                    و«متصل الآن» بيعتمد على نبضة كل 30 ثانية فممكن تكون أقل من الحقيقة بدقيقة.
+                </p>
+            </div>
 
         </div>
 
@@ -699,32 +796,36 @@
             });
         }
 
-        // Handle file upload (local dev server only). Public upload endpoint is disabled.
+        // Cloudflare R2 Upload Worker URL (unified compiler & upload worker)
+        const CLOUDFLARE_UPLOAD_WORKER_URL = "https://cs102-compiler-api.hhvgg2631.workers.dev";
+
+        // Handle file upload to Cloudflare R2
         async function handleFileUpload(fileInput, targetInputId, dropzoneId) {
             const file = fileInput.files[0];
             if (!file) return;
 
             const dropzone = document.getElementById(dropzoneId);
             const progressContainer = document.getElementById(`${dropzoneId}-progress`);
-            const progressBar = progressContainer ? progressContainer.querySelector(`.upload-progress-bar`) : null;
+            const progressBar = progressContainer ? progressContainer.querySelector('.upload-progress-bar') : null;
             const textElem = document.getElementById(`${dropzoneId}-text`);
             const targetInput = document.getElementById(targetInputId);
 
             // Size check: limit to 100MB
             if (file.size > 100 * 1024 * 1024) {
                 alert(`حجم الملف كبير جداً (${(file.size / (1024*1024)).toFixed(1)}MB). الحد الأقصى المسموح به هو 100MB.`);
-                fileInput.value = "";
+                fileInput.value = '';
                 return;
             }
 
-            const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
-            const uploadEndpoint = isLocal ? "/api/upload" : null;
+            const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+            const uploadEndpoint = CLOUDFLARE_UPLOAD_WORKER_URL || (isLocal ? '/api/upload' : null);
 
             if (!uploadEndpoint) {
-                alert("الرفع المباشر معطل على النسخة المنشورة. ارفع الملف يدويًا ثم ضع الرابط العام في خانة الرابط.");
-                fileInput.value = "";
+                alert("تنبيه: ميزة رفع الملفات المباشرة تتطلب تفعيل Cloudflare Upload Worker أو تشغيل السيرفر المحلي (npm run dev).\n\nيمكنك دائماً وضع رابط الملف المباشر يدوياً في الخانة أدناه.");
+                fileInput.value = '';
                 return;
             }
+
             // Update dropzone UI to Uploading state
             dropzone.classList.remove('uploaded');
             dropzone.classList.add('uploading');
@@ -865,6 +966,8 @@
         function showLogin() {
             document.getElementById('loginSection').style.display = 'block';
             document.getElementById('dashboardSection').style.display = 'none';
+            if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+            showDevTab('uploads');
         }
 
         function showDashboard(user) {
@@ -872,6 +975,110 @@
             document.getElementById('dashboardSection').style.display = 'block';
             document.getElementById('userEmailBadge').innerText = user.email;
             loadPublishedItems();
+        }
+
+
+        // ---------------------------------------------------------------
+        // Dashboard tabs and the statistics view
+        // ---------------------------------------------------------------
+        let statsTimer = null;
+
+        function showDevTab(name) {
+            const uploads = document.getElementById('tabUploads');
+            const stats = document.getElementById('tabStats');
+            const uploadsBtn = document.getElementById('tabBtnUploads');
+            const statsBtn = document.getElementById('tabBtnStats');
+            if (!uploads || !stats) return;
+            const onStats = name === 'stats';
+            uploads.style.display = onStats ? 'none' : 'block';
+            stats.style.display = onStats ? 'block' : 'none';
+            if (uploadsBtn) uploadsBtn.classList.toggle('active', !onStats);
+            if (statsBtn) statsBtn.classList.toggle('active', onStats);
+            if (onStats) {
+                loadStats();
+                if (!statsTimer) {
+                    statsTimer = setInterval(function () {
+                        if (document.visibilityState === 'visible') loadStats();
+                    }, 30000);
+                }
+            } else if (statsTimer) {
+                clearInterval(statsTimer);
+                statsTimer = null;
+            }
+        }
+
+        function statsSetText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
+
+        function statsNumber(value) {
+            const n = Number(value);
+            return Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
+        }
+
+        function statsDayKey(date) {
+            return date.getFullYear() + '-' +
+                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                String(date.getDate()).padStart(2, '0');
+        }
+
+        async function loadStats() {
+            const alertBox = document.getElementById('statsAlert');
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient.rpc('site_stats');
+                if (error) throw error;
+                const row = Array.isArray(data) ? data[0] : data;
+                if (row) {
+                    statsSetText('statOnline', statsNumber(row.online_now));
+                    statsSetText('statTotal', statsNumber(row.total_visitors));
+                    statsSetText('statInstalls', statsNumber(row.installs));
+                    statsSetText('statViewsToday', statsNumber(row.views_today));
+                }
+                if (alertBox) alertBox.style.display = 'none';
+
+                const series = await supabaseClient.rpc('site_daily_stats', { days: 7 });
+                if (!series.error) renderStatsChart(series.data || []);
+
+                const updated = document.getElementById('statsUpdated');
+                if (updated) {
+                    updated.textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                }
+            } catch (err) {
+                if (alertBox) {
+                    alertBox.innerText = 'الإحصائيات مش جاهزة لسه. شغّل ملف supabase-analytics.sql مرة واحدة في Supabase SQL Editor وبعدين اضغط تحديث.';
+                    alertBox.style.display = 'block';
+                }
+            }
+        }
+
+        function renderStatsChart(rows) {
+            const box = document.getElementById('statsChart');
+            if (!box) return;
+            const byDay = {};
+            (rows || []).forEach(function (row) {
+                if (row && row.day) byDay[String(row.day).slice(0, 10)] = Number(row.visitors) || 0;
+            });
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const day = new Date();
+                day.setHours(12, 0, 0, 0);
+                day.setDate(day.getDate() - i);
+                days.push({
+                    label: day.toLocaleDateString('ar-EG', { weekday: 'short' }),
+                    value: byDay[statsDayKey(day)] || 0
+                });
+            }
+            const max = Math.max.apply(null, days.map(function (day) { return day.value; }).concat([1]));
+            box.innerHTML = days.map(function (day) {
+                const height = Math.max(4, Math.round((day.value / max) * 100));
+                return '<div class="stats-bar-wrap">' +
+                    '<span class="stats-bar-count">' + day.value + '</span>' +
+                    '<div class="stats-bar" style="height:' + height + '%"></div>' +
+                    '<span class="stats-bar-day">' + day.label + '</span>' +
+                    '</div>';
+            }).join('');
         }
 
         function showLoginAlert(msg) {
