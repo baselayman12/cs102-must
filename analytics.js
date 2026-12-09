@@ -6,8 +6,14 @@
        last time that device was seen and whether it runs as an installed app,
        refreshed every 30 seconds while the tab is visible;
      - one row in site_pageviews per page opened, used for the daily bars.
-   Anonymous visitors can only insert and update. Reading the numbers needs the
-   logged-in admin session, so this file can never read them back.
+   Anonymous visitors can only write. Reading the numbers needs the logged-in
+   admin session, so this file can never read them back.
+
+   The heartbeat goes through touch_visitor(), a small database function that
+   runs with the database owner's rights, because an anonymous visitor is not
+   allowed to read the visitors table and an "insert or update" would need to
+   read the row it is replacing. If that function has not been created yet, the
+   beacon falls back to a plain insert, which still registers new devices.
    ========================================================================== */
 (function () {
     'use strict';
@@ -41,55 +47,37 @@
     var id = visitorId();
     if (!id) return;
 
-    function post(path, body, prefer) {
-        var headers = {
-            apikey: key,
-            Authorization: 'Bearer ' + key,
-            'Content-Type': 'application/json'
-        };
-        if (prefer) headers.Prefer = prefer;
+    var HEADERS = {
+        apikey: key,
+        Authorization: 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+    };
+
+    function post(path, body) {
         return fetch(base + '/rest/v1/' + path, {
             method: 'POST',
-            headers: headers,
+            headers: HEADERS,
             body: JSON.stringify(body),
             keepalive: true
         });
     }
 
-    /* An anonymous visitor may insert and update, but the row is not readable
-       without a logged-in session, so an "insert or update" (upsert) request is
-       refused. Insert once; if the row is already there the server answers 409
-       and every later beat is a plain update. */
-    var rowExists = false;
-
-    function patchVisitor(body) {
-        fetch(base + '/rest/v1/site_visitors?visitor_id=eq.' + encodeURIComponent(id), {
-            method: 'PATCH',
-            headers: {
-                apikey: key,
-                Authorization: 'Bearer ' + key,
-                'Content-Type': 'application/json',
-                Prefer: 'return=minimal'
-            },
-            body: JSON.stringify(body),
-            keepalive: true
-        }).catch(function () { /* never break the page */ });
+    /* Last resort: a plain insert works for a device the table has never seen. */
+    function plainInsert() {
+        post('site_visitors', {
+            visitor_id: id,
+            last_seen: new Date().toISOString(),
+            standalone: standalone
+        }).catch(function () { /* offline or blocked: stay silent */ });
     }
 
     function heartbeat() {
-        var body = { visitor_id: id, last_seen: new Date().toISOString(), standalone: standalone };
-        if (rowExists) {
-            patchVisitor(body);
-            return;
-        }
-        post('site_visitors', body, 'return=minimal').then(function (res) {
-            if (res.ok) {
-                rowExists = true;
-            } else if (res.status === 409) {
-                rowExists = true;
-                patchVisitor(body);
-            }
-            /* anything else: leave the flag alone and try again next beat */
+        post('rpc/touch_visitor', {
+            p_visitor_id: id,
+            p_standalone: standalone
+        }).then(function (res) {
+            if (!res.ok) plainInsert();
         }).catch(function () { /* offline or blocked: stay silent */ });
     }
 
@@ -98,7 +86,7 @@
             visitor_id: id,
             path: location.pathname.slice(0, 120),
             standalone: standalone
-        }, 'return=minimal').catch(function () { /* never break the page */ });
+        }).catch(function () { /* never break the page */ });
     }
 
     function start() {
