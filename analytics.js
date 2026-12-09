@@ -41,41 +41,64 @@
     var id = visitorId();
     if (!id) return;
 
-    var headers = {
-        apikey: key,
-        Authorization: 'Bearer ' + key,
-        'Content-Type': 'application/json'
-    };
-
-    function send(path, body, prefer) {
-        var options = { method: 'POST', headers: headers, body: JSON.stringify(body), keepalive: true };
-        if (prefer) {
-            options.headers = {
-                apikey: key,
-                Authorization: 'Bearer ' + key,
-                'Content-Type': 'application/json',
-                Prefer: prefer
-            };
-        }
-        return fetch(base + '/rest/v1/' + path, options).catch(function () {
-            /* offline, blocked, or the SQL has not been run yet: never break the page */
+    function post(path, body, prefer) {
+        var headers = {
+            apikey: key,
+            Authorization: 'Bearer ' + key,
+            'Content-Type': 'application/json'
+        };
+        if (prefer) headers.Prefer = prefer;
+        return fetch(base + '/rest/v1/' + path, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(body),
+            keepalive: true
         });
     }
 
+    /* An anonymous visitor may insert and update, but the row is not readable
+       without a logged-in session, so an "insert or update" (upsert) request is
+       refused. Insert once; if the row is already there the server answers 409
+       and every later beat is a plain update. */
+    var rowExists = false;
+
+    function patchVisitor(body) {
+        fetch(base + '/rest/v1/site_visitors?visitor_id=eq.' + encodeURIComponent(id), {
+            method: 'PATCH',
+            headers: {
+                apikey: key,
+                Authorization: 'Bearer ' + key,
+                'Content-Type': 'application/json',
+                Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(body),
+            keepalive: true
+        }).catch(function () { /* never break the page */ });
+    }
+
     function heartbeat() {
-        send(
-            'site_visitors?on_conflict=visitor_id',
-            { visitor_id: id, last_seen: new Date().toISOString(), standalone: standalone },
-            'resolution=merge-duplicates,return=minimal'
-        );
+        var body = { visitor_id: id, last_seen: new Date().toISOString(), standalone: standalone };
+        if (rowExists) {
+            patchVisitor(body);
+            return;
+        }
+        post('site_visitors', body, 'return=minimal').then(function (res) {
+            if (res.ok) {
+                rowExists = true;
+            } else if (res.status === 409) {
+                rowExists = true;
+                patchVisitor(body);
+            }
+            /* anything else: leave the flag alone and try again next beat */
+        }).catch(function () { /* offline or blocked: stay silent */ });
     }
 
     function pageView() {
-        send(
-            'site_pageviews',
-            { visitor_id: id, path: location.pathname.slice(0, 120), standalone: standalone },
-            'return=minimal'
-        );
+        post('site_pageviews', {
+            visitor_id: id,
+            path: location.pathname.slice(0, 120),
+            standalone: standalone
+        }, 'return=minimal').catch(function () { /* never break the page */ });
     }
 
     function start() {
