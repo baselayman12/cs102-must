@@ -15,14 +15,13 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v7';
+const CACHE_VERSION = 'cs102-pwa-v8';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
 const PRECACHE_STATIC = [
     './style.css',
     './script.js',
-    './offline-lectures.js',
     './images.png',
     './icon-192.png',
     './favicon.ico',
@@ -53,12 +52,22 @@ const QUIZ_DATA = /quiz\d-questions\.js$/;
 const OFFLINE_CACHE = 'cs102-lecture-files';
 const OFFLINE_FILE = /\.(pdf|pptx|ppt|docx|doc|xlsx|xls|zip)$/i;
 
+/* Fill a fresh cache straight from the network. cache.add() goes through the
+   browser's own HTTP cache, which can still hold yesterday's copy of a file and
+   would then survive every later deploy. */
+async function precache(cache, url) {
+    try {
+        const response = await fetch(new Request(url, { cache: 'reload' }));
+        if (response && response.ok) await cache.put(url, response);
+    } catch (e) { /* offline: the runtime strategies fill it in later */ }
+}
+
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const staticCache = await caches.open(STATIC_CACHE);
-        await Promise.all(PRECACHE_STATIC.map(url => staticCache.add(url).catch(() => null)));
+        await Promise.all(PRECACHE_STATIC.map(url => precache(staticCache, url)));
         const pageCache = await caches.open(PAGE_CACHE);
-        await Promise.all(PRECACHE_PAGES.map(url => pageCache.add(url).catch(() => null)));
+        await Promise.all(PRECACHE_PAGES.map(url => precache(pageCache, url)));
         await self.skipWaiting();
     })());
 });
