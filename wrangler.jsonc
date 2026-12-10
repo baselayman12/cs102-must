@@ -3,6 +3,13 @@
   "name": "cs102-compiler-api",
   "main": "cloudflare-upload-worker.js",
   "compatibility_date": "2024-09-23",
+  "vars": {
+    "ALLOWED_ORIGINS": "https://baselayman12.github.io,https://dsmohamed.github.io,http://localhost:3000,http://127.0.0.1:3000",
+    "CDN_DOMAIN": "https://cdn.cs102-must.sytharia.com",
+    "R2_BUCKET_NAME": "cs102-mustbs",
+    "SUPABASE_URL": "https://mzpuinxbuoeohcnozops.supabase.co"
+    // Set secrets via: wrangler secret put OPENROUTER_API_KEY | SUPABASE_ANON_KEY | ADMIN_EMAILS | R2_ACCOUNT_ID | R2_ACCESS_KEY_ID | R2_SECRET_ACCESS_KEY
+  },
   "r2_buckets": [
     {
       "binding": "BUCKET",
