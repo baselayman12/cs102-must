@@ -430,6 +430,33 @@
                     }
                 }).join('');
 
+                // Final Lab question bank card. Kept here in the page itself so it shows with the
+                // other cards; the rest of the list comes from the database.
+                grid.insertAdjacentHTML('beforeend', `
+                    <div class="card glass-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <i class="fas fa-graduation-cap" style="color: #a78bfa; font-size: 2rem;"></i>
+                            <span style="font-size: 0.8rem; background: rgba(167, 139, 250, 0.15); color: #c4b5fd; padding: 4px 10px; border-radius: 20px; font-weight: 700;">الفاينل لاب</span>
+                        </div>
+                        <h3 dir="ltr" style="text-align: center; margin-bottom: 12px; font-size: 1.25rem; font-weight: 700;">
+                            Final Lab - Question Bank
+                        </h3>
+                        <p style="text-align: center; line-height: 1.7; margin-bottom: 25px; font-size: 0.95rem;">
+                            بنك أسئلة الفاينل لاب: ٤٠ سؤال Output و٣٢ سؤال Write a program من السيكشنات ١ لـ ٩، بنفس صياغة السلايدات، ونموذج إجابة كامل ومفصّل لكل سؤال فى الآخر.
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+                            <a href="files/CS102-Final-Lab-Question-Bank.pdf" data-file-url="files/CS102-Final-Lab-Question-Bank.pdf" data-file-name="CS102-Final-Lab-Question-Bank.pdf" download="CS102-Final-Lab-Question-Bank.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width: 100%; justify-content: center; padding: 11px;">
+                                <i class="fas fa-file-pdf" style="color: #ef4444;"></i>
+                                <span>تحميل بنك الأسئلة (PDF)</span>
+                            </a>
+                            <a href="files/CS102-Final-Lab-Question-Bank.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width: 100%; justify-content: center; padding: 11px;">
+                                <i class="fas fa-eye"></i>
+                                <span>قراءة أونلاين</span>
+                            </a>
+                        </div>
+                    </div>
+                `);
+
                 if (fromCache) {
                     const notice = document.getElementById('offlineStatus');
                     if (notice) notice.dataset.cachedList = '1';
