@@ -796,10 +796,8 @@
             });
         }
 
-        // Cloudflare R2 Upload Worker URL (unified compiler & upload worker)
+        // Upload goes to Cloudflare Worker (admin-only). Local dev falls back to local server.
         const CLOUDFLARE_UPLOAD_WORKER_URL = "https://cs102-compiler-api.hhvgg2631.workers.dev";
-
-        // Handle file upload to Cloudflare R2
         async function handleFileUpload(fileInput, targetInputId, dropzoneId) {
             const file = fileInput.files[0];
             if (!file) return;
@@ -810,19 +808,23 @@
             const textElem = document.getElementById(`${dropzoneId}-text`);
             const targetInput = document.getElementById(targetInputId);
 
-            // Size check: limit to 100MB
             if (file.size > 100 * 1024 * 1024) {
                 alert(`حجم الملف كبير جداً (${(file.size / (1024*1024)).toFixed(1)}MB). الحد الأقصى المسموح به هو 100MB.`);
                 fileInput.value = '';
                 return;
             }
 
-            const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-            const uploadEndpoint = CLOUDFLARE_UPLOAD_WORKER_URL || (isLocal ? '/api/upload' : null);
-
+            const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+            const uploadEndpoint = isLocal ? "/api/upload" : CLOUDFLARE_UPLOAD_WORKER_URL;
             if (!uploadEndpoint) {
-                alert("تنبيه: ميزة رفع الملفات المباشرة تتطلب تفعيل Cloudflare Upload Worker أو تشغيل السيرفر المحلي (npm run dev).\n\nيمكنك دائماً وضع رابط الملف المباشر يدوياً في الخانة أدناه.");
-                fileInput.value = '';
+                alert("ميزة الرفع غير مفعلة.");
+                fileInput.value = "";
+                return;
+            }
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!isLocal && (!session || !session.access_token)) {
+                alert("يجب تسجيل الدخول كأدمن قبل رفع الملفات.");
+                fileInput.value = "";
                 return;
             }
 
@@ -839,6 +841,9 @@
             // Use XMLHttpRequest to track live upload progress
             const xhr = new XMLHttpRequest();
             xhr.open('POST', uploadEndpoint, true);
+            if (!isLocal && session?.access_token) {
+                xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+            }
 
             xhr.upload.onprogress = function(e) {
                 if (e.lengthComputable) {
