@@ -15,7 +15,7 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v8';
+const CACHE_VERSION = 'cs102-pwa-v9';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
@@ -27,6 +27,8 @@ const PRECACHE_STATIC = [
     './favicon.ico',
     './supabase-config.js',
     './analytics.js',
+    './gpa-calc.js',
+    './gpa-widget.js',
     './quiz5-questions.js',
     './quiz6-questions.js',
     './quiz7-questions.js',
