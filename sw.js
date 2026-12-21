@@ -2,9 +2,9 @@
    CS 102 - MUST IT - service worker
    --------------------------------------------------------------------------
    Caching strategy:
-     - HTML pages          -> stale-while-revalidate: the cached page shows instantly
-                              and a fresh copy is fetched in the background for the
-                              next visit (offline.html if there is nothing cached)
+     - HTML pages          -> network first: a fresh page whenever there is a
+                              connection, and the cached copy (offline.html if there
+                              is nothing cached) when the network is unavailable
      - quiz data (*.js)    -> network first, cache fallback (a quiz is never stale)
      - static files        -> cache first (style.css, script.js, images, fonts)
      - saved lecture files -> cache first from "cs102-lecture-files", which is
@@ -15,7 +15,7 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v9';
+const CACHE_VERSION = 'cs102-pwa-v10';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
@@ -100,31 +100,28 @@ async function networkFirst(request, cacheName) {
     }
 }
 
-async function staleWhileRevalidatePage(request) {
+async function networkFirstPage(request) {
     const cache = await caches.open(PAGE_CACHE);
-    const cached = await cache.match(request, { ignoreSearch: true });
-
-    // Kick off the background refresh either way; it updates the cache for the next visit.
-    const refresh = fetch(request).then(response => {
+    try {
+        const response = await fetch(request);
         if (response && response.ok) {
             cache.put(request, response.clone()).catch(() => null);
         }
         return response;
-    }).catch(() => null);
+    } catch (error) {
+        // No network: serve the last copy we saved, so quizzes keep working offline.
+        const cached = await cache.match(request, { ignoreSearch: true });
+        if (cached) return cached;
 
-    if (cached) return cached;
-
-    const response = await refresh;
-    if (response) return response;
-
-    const offline = await cache.match('./offline.html');
-    if (offline) return offline;
-    return new Response(
-        '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-        '<title>غير متصل</title><body style="background:#070a13;color:#f8fafc;font-family:sans-serif;padding:40px;text-align:center">' +
-        '<h1>مفيش اتصال بالإنترنت</h1><p>افتح صفحة الكويزات من التطبيق وهي شغالة أوفلاين.</p></body></html>',
-        { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
+        const offline = await cache.match('./offline.html');
+        if (offline) return offline;
+        return new Response(
+            '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
+            '<title>غير متصل</title><body style="background:#070a13;color:#f8fafc;font-family:sans-serif;padding:40px;text-align:center">' +
+            '<h1>مفيش اتصال بالإنترنت</h1><p>افتح صفحة الكويزات من التطبيق وهي شغالة أوفلاين.</p></body></html>',
+            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+    }
 }
 
 /* Saved lecture files: answer from the offline cache first, network second. */
@@ -164,9 +161,10 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Pages: show the cached copy instantly, refresh it in the background.
+    // Pages: always try the network first, so a new deploy shows up on the next
+    // visit instead of the copy a returning visitor still has cached.
     if (request.mode === 'navigate' || (url.origin === location.origin && /\.html?$/.test(url.pathname))) {
-        event.respondWith(staleWhileRevalidatePage(request));
+        event.respondWith(networkFirstPage(request));
         return;
     }
 
