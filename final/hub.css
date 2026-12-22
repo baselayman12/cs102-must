@@ -124,6 +124,8 @@ progress::-moz-progress-bar {background:#32daa9}
 }
 #hub .book small {color:inherit;font-size:.7rem}
 .book b {font:700 1.32rem var(--font-code);margin-top:auto}
+.book-card-3 {grid-column:1/-1}
+.book3 {color:#563603;border-color:#e69c26;background:linear-gradient(115deg,#fff,#ffe4ac)}
 .book2 {color:#07574e;border-color:#0b9881;background:linear-gradient(115deg,#fff,#b9fcf0)}
 .notes,.picker {display:grid;gap:12px}
 .notes > details {padding:0 21px}

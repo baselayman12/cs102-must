@@ -99,17 +99,18 @@
         ${tile('exams','stopwatch','امتحانات تجريبية','٣ نماذج بنفس ترتيب الـ PDF، كل واحد ساعتين من ٦٠ درجة.')}
         ${tile('bank','layer-group','بنك الأسئلة','اختار الفصل ونوع السؤال وراجع غلطاتك.',`<span class="progressbar">${progress(done,350)}<bdi>${done} / 350</bdi></span>`)}
         ${tile('night','moon','ليلة الامتحان','راجع أهم القواعد وشوف أمثلة محلولة من المنهج.')}
-        ${tile('files','file-arrow-down','تحميل الملفين','بنك الأسئلة والامتحانات بالإجابات للطباعة.')}
+        ${tile('files','file-arrow-down','ملخص المحاضرات والتحميلات','ملخص المحاضرات واللابات، وبنك الأسئلة والامتحانات بالحل.')}
       </div>
     </div>`);
   }
   function files(){
-    const file=(url,title,desc,content,pgs,n)=>`<article class="paper">
-      <div class="book book${n}" dir="ltr"><small>CS 102</small><strong>${title}</strong><b>${n===1?'C++':'A B C'}</b></div>
+    const file=(url,title,desc,content,pgs,n)=>`<article class="paper book-card-${n}">
+      <div class="book book${n}" dir="ltr"><small>CS 102</small><strong>${title}</strong><b>${n===2?'A B C':'C++'}</b></div>
       <div><h2 dir="ltr">${title}</h2><p>${desc}</p><p>${content}</p><small>PDF · ${pgs} صفحة</small>
       <div class="actions"><a class="btn btn-glow" href="${url}" download>${icon('download')} تحميل</a>
       <a class="btn btn-secondary" href="${url}" target="_blank" rel="noopener">فتح الملف ${icon('arrow-up-right-from-square')}</a></div></div></article>`;
-    mount(back('تحميل الملفين','تقدر تفتحهم على الموبايل أو تطبعهم على ورق A4.')+`<div class="twins">
+    mount(back('ملخص المحاضرات والتحميلات','افتح أي ملف على موبايلك أو حمّله عشان تراجع من غير نت.')+`<div class="twins">
+      ${file('final/CS102_Handbook.pdf','C++ Handbook','ملخص المحاضرات واللابات · إعداد باسل أيمن','راجع المنهج بالترتيب من أول برنامج لحد الـ Structures، مع أمثلة كود وناتج كل مثال.',33,3)}
       ${file(bankPDF,'Practice Question Bank','٣٥٠ سؤال بالحل والشرح.','الإجابات من صفحة ٦٢. اضغط على رقم السؤال عشان توصّل لحلّه.',110,1)}
       ${file(mockPDF,'Mock Exams','٣ امتحانات ومعاهم توزيع الدرجات.','الأسئلة من صفحة ٣ لـ٣٢. الإجابات بتبدأ من صفحة ٣٥.',53,2)}</div>`);
   }

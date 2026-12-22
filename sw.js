@@ -15,7 +15,7 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v11';
+const CACHE_VERSION = 'cs102-pwa-v12';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
@@ -28,6 +28,7 @@ const PRECACHE_STATIC = [
     './final/camp.svg',
     './final/questions.js',
     './final/hub.js',
+    './final/CS102_Handbook.pdf',
     './final/CS102_Mock_Exams.pdf',
     './final/CS102_Practice_Bank.pdf',
     './supabase-config.js',
@@ -165,8 +166,8 @@ self.addEventListener('fetch', event => {
 
     const url = new URL(request.url);
 
-    // Keep both final packs with this edition of the question bank.
-    if (url.origin === location.origin && /\/final\/CS102_(Practice_Bank|Mock_Exams)\.pdf$/.test(url.pathname)) {
+    // Keep all three PDFs with this edition of the question bank.
+    if (url.origin === location.origin && /\/final\/CS102_(Practice_Bank|Mock_Exams|Handbook)\.pdf$/.test(url.pathname)) {
         event.respondWith(cacheFirst(request, STATIC_CACHE));
         return;
     }
