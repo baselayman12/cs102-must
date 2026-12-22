@@ -29,6 +29,7 @@
     }
   ],
   "shortcuts": [
+    { "name": "موقعة الفاينل", "url": "./final.html" },
     {
       "name": "الكويزات",
       "short_name": "كويزات",

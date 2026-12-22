@@ -15,7 +15,7 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v10';
+const CACHE_VERSION = 'cs102-pwa-v11';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
@@ -24,7 +24,12 @@ const PRECACHE_STATIC = [
     './script.js',
     './images.png',
     './icon-192.png',
-    './favicon.ico',
+    './final/hub.css',
+    './final/camp.svg',
+    './final/questions.js',
+    './final/hub.js',
+    './final/CS102_Mock_Exams.pdf',
+    './final/CS102_Practice_Bank.pdf',
     './supabase-config.js',
     './analytics.js',
     './gpa-calc.js',
@@ -39,6 +44,7 @@ const PRECACHE_STATIC = [
 const PRECACHE_PAGES = [
     './',
     './index.html',
+    './final.html',
     './quizzes.html',
     './lectures.html',
     './basics.html',
@@ -58,18 +64,28 @@ const OFFLINE_FILE = /\.(pdf|pptx|ppt|docx|doc|xlsx|xls|zip)$/i;
    browser's own HTTP cache, which can still hold yesterday's copy of a file and
    would then survive every later deploy. */
 async function precache(cache, url) {
-    try {
-        const response = await fetch(new Request(url, { cache: 'reload' }));
-        if (response && response.ok) await cache.put(url, response);
-    } catch (e) { /* offline: the runtime strategies fill it in later */ }
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const response = await fetch(new Request(url, { cache: 'reload' }));
+            if (response.ok) await cache.put(url, response);
+            return;
+        } catch (e) { /* Retry a dropped connection once, then use runtime caching. */ }
+    }
+}
+
+// Leave room for the page itself on slower connections, especially during PDF downloads.
+async function precacheGroup(cache, urls) {
+    for (let i = 0; i < urls.length; i += 3) {
+        await Promise.all(urls.slice(i, i + 3).map(url => precache(cache, url)));
+    }
 }
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const staticCache = await caches.open(STATIC_CACHE);
-        await Promise.all(PRECACHE_STATIC.map(url => precache(staticCache, url)));
+        await precacheGroup(staticCache, PRECACHE_STATIC);
         const pageCache = await caches.open(PAGE_CACHE);
-        await Promise.all(PRECACHE_PAGES.map(url => precache(pageCache, url)));
+        await precacheGroup(pageCache, PRECACHE_PAGES);
         await self.skipWaiting();
     })());
 });
@@ -78,7 +94,7 @@ self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
         await Promise.all(
-            keys.filter(key => key !== STATIC_CACHE && key !== PAGE_CACHE && key !== OFFLINE_CACHE)
+            keys.filter(key => key.startsWith('cs102-pwa-') && key !== STATIC_CACHE && key !== PAGE_CACHE)
                 .map(key => caches.delete(key))
         );
         await self.clients.claim();
@@ -148,6 +164,12 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
+
+    // Keep both final packs with this edition of the question bank.
+    if (url.origin === location.origin && /\/final\/CS102_(Practice_Bank|Mock_Exams)\.pdf$/.test(url.pathname)) {
+        event.respondWith(cacheFirst(request, STATIC_CACHE));
+        return;
+    }
 
     // Lecture files saved for offline reading come first, whatever their host.
     if (OFFLINE_FILE.test(url.pathname)) {

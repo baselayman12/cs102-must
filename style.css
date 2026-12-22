@@ -155,7 +155,7 @@ body {
     text-decoration: none;
     font-weight: 700;
     font-size: 0.95rem;
-    padding: 8px 16px;
+    padding: 8px 11px;
     border-radius: 10px;
     transition: var(--transition);
     display: inline-flex;
@@ -213,8 +213,8 @@ body {
     transform: scale(0.95);
 }
 
-/* Mobile Navbar Styles (< 860px) */
-@media (max-width: 860px) {
+/* Mobile Navbar Styles (< 1250px) */
+@media (max-width: 1250px) {
     .mobile-menu-btn {
         display: flex;
     }

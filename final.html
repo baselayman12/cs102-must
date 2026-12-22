@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Open Graph / Social Media Preview -->
+    <meta property="og:title" content="موقعة الفاينل | CS 102">
+    <meta property="og:description" content="٣ امتحانات تجريبية و٣٥٠ سؤال وتحدّي قبيلة بني البرمجة.">
+    <meta property="og:image" content="https://baselayman12.github.io/cs102-must/images.png">
+    <meta property="og:type" content="website">
+
+    <title>موقعة الفاينل | CS 102</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet"></noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css"></noscript>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="images.png">
+    <meta name="theme-color" content="#070a13">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="stylesheet" href="final/hub.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="logo-area">
+                <img src="images.png" alt="MUST Logo" class="university-logo">
+                <div class="brand-divider"></div>
+                <div class="cs-badge">
+                    <span class="cs-code">CS 102</span>
+                    <span class="cs-title">IT Department</span>
+                </div>
+            </a>
+
+            <!-- Mobile Hamburger Button -->
+            <button class="mobile-menu-btn" type="button" aria-label="فتح القائمة">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Navigation Links -->
+            <nav class="nav-links">
+                <a href="index.html"><i class="fas fa-home"></i> الرئيسية</a>
+                <a href="lectures.html"><i class="fas fa-book-open"></i> المحاضرات</a>
+                <a href="quizzes.html"><i class="fas fa-laptop-code"></i> الكويزات</a>
+                <a href="final.html" class="active" aria-current="page"><i class="fas fa-flag-checkered"></i> الفاينل</a>
+                <a href="basics.html"><i class="fas fa-code"></i> الأساسيات</a>
+                <a href="announcements.html"><i class="fas fa-bullhorn"></i> التنبيهات</a>
+                <a href="compiler.html"><i class="fas fa-terminal"></i> منصة البرمجة</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="hub" class="container" tabindex="-1">
+        <p>جاري تحميل الأسئلة…</p>
+        <noscript>شغّل JavaScript عشان تقدر تحل.</noscript>
+        <a href="final/CS102_Practice_Bank.pdf">بنك الأسئلة</a>
+        <a href="final/CS102_Mock_Exams.pdf">الامتحانات</a>
+    </main>
+    <dialog id="confirm" aria-labelledby="ask"></dialog>
+    <div role="status" id="notice" hidden></div>
+    <p id="temporary" hidden>الحفظ مش متاح على المتصفح ده. لو قفلت الصفحة هتخسر تقدّمك.</p>
+
+    <!-- Unified Footer -->
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-brand">
+                <img src="images.png" alt="MUST Logo" class="footer-logo">
+                <span class="footer-brand-text">موقعة الفاينل | CS 102</span>
+            </div>
+            <div class="footer-links">
+                <a href="index.html">الرئيسية</a>
+                <a href="lectures.html">المحاضرات والملخصات</a>
+                <a href="quizzes.html">بنك الكويزات</a>
+                <a href="final.html">الفاينل</a>
+                <a href="basics.html">أساسيات C++</a>
+                <a href="announcements.html">التنبيهات</a>
+                <a href="compiler.html">منصة البرمجة</a>
+            </div>
+            <p class="footer-copy">إعداد ومراجعة <a href="https://mohamedkhaled-5hl.pages.dev/" dir="ltr">Mohamed Khaled</a> · CS102 Student Group Leader</p>
+            <p class="footer-copy">
+                مبادرة طلابية تعليمية لدعم طلاب كلية تكنولوجيا المعلومات - جامعة مصر للعلوم والتكنولوجيا (MUST) © 2026
+            </p>
+            <p class="footer-credits" dir="ltr">
+                Made with <i class="fas fa-heart"></i> by Mohamed &amp; Basel
+            </p>
+        </div>
+    </footer>
+
+    <script src="script.js" defer></script>
+    <script src="final/questions.js" defer></script>
+    <script src="final/hub.js" defer></script>
+</body>
+</html>
